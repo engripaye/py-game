@@ -1,6 +1,7 @@
 # snake_game.py
 # Beautiful Snake Game for Kids 🐍🥚
 
+
 import pygame
 import random
 import math
