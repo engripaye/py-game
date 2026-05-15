@@ -1,201 +1,335 @@
-# snake_game.py
-# Beautiful Snake Game for Kids 🐍🥚
-
+# ULTIMATE KIDS SNAKE GAME 🐉🦖🥚
+# Features:
+# ✅ Animated tongue
+# ✅ Sound effects
+# ✅ Cartoon background
+# ✅ Different egg types
+# ✅ Power-ups
+# ✅ Baby dragon snake
+# ✅ Dinosaur theme
+# ✅ Multiplayer mode
 
 import pygame
 import random
 import math
 import sys
 
-# =========================
-# Initialize
-# =========================
 pygame.init()
+pygame.mixer.init()
 
-# =========================
-# Screen Settings
-# =========================
-WIDTH = 900
-HEIGHT = 650
-BLOCK_SIZE = 25
+# ==========================================
+# SCREEN
+# ==========================================
+WIDTH = 1100
+HEIGHT = 700
+BLOCK = 25
 
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("Cute Snake Game")
+pygame.display.set_caption("Baby Dragon Snake Adventure")
 
 clock = pygame.time.Clock()
-FPS = 11
+FPS = 12
 
-# =========================
-# Colors
-# =========================
-SKY = (135, 206, 235)
-GRASS = (120, 200, 80)
-
-SNAKE_GREEN = (0, 220, 120)
-SNAKE_DARK = (0, 160, 90)
-SNAKE_LIGHT = (100, 255, 180)
+# ==========================================
+# COLORS
+# ==========================================
+SKY = (120, 200, 255)
+GRASS = (100, 200, 100)
+MOUNTAIN = (120, 120, 120)
 
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
 
-EGG_WHITE = (255, 250, 240)
-EGG_YOLK = (255, 200, 0)
+GREEN = (0, 220, 120)
+DARK_GREEN = (0, 150, 80)
+LIGHT_GREEN = (100, 255, 180)
 
 RED = (255, 0, 0)
+YELLOW = (255, 210, 0)
+BLUE = (0, 120, 255)
+PURPLE = (180, 0, 255)
 
-# =========================
-# Fonts
-# =========================
-font = pygame.font.SysFont("comicsansms", 32)
-big_font = pygame.font.SysFont("comicsansms", 70)
+# ==========================================
+# FONTS
+# ==========================================
+font = pygame.font.SysFont("comicsansms", 30)
+big_font = pygame.font.SysFont("comicsansms", 65)
 
-# =========================
-# Functions
-# =========================
+# ==========================================
+# SOUNDS
+# ==========================================
+# Optional:
+# Put .wav files in same folder
+# eat.wav
+# power.wav
+# gameover.wav
 
+try:
+    eat_sound = pygame.mixer.Sound("eat.wav")
+    power_sound = pygame.mixer.Sound("power.wav")
+    gameover_sound = pygame.mixer.Sound("gameover.wav")
+except:
+    eat_sound = None
+    power_sound = None
+    gameover_sound = None
+
+
+# ==========================================
+# BACKGROUND
+# ==========================================
 def draw_background():
+
+    # Sky
     screen.fill(SKY)
 
-    # Grass ground
-    pygame.draw.rect(screen, GRASS, (0, HEIGHT - 120, WIDTH, 120))
+    # Mountains
+    pygame.draw.polygon(
+        screen,
+        MOUNTAIN,
+        [(0, 350), (200, 150), (400, 350)]
+    )
+
+    pygame.draw.polygon(
+        screen,
+        (90, 90, 90),
+        [(300, 350), (550, 100), (800, 350)]
+    )
+
+    pygame.draw.polygon(
+        screen,
+        (140, 140, 140),
+        [(700, 350), (950, 180), (1200, 350)]
+    )
+
+    # Grass
+    pygame.draw.rect(screen, GRASS, (0, HEIGHT - 150, WIDTH, 150))
+
+    # Clouds
+    pygame.draw.circle(screen, WHITE, (200, 100), 35)
+    pygame.draw.circle(screen, WHITE, (240, 100), 40)
+    pygame.draw.circle(screen, WHITE, (280, 100), 35)
+
+    pygame.draw.circle(screen, WHITE, (700, 120), 35)
+    pygame.draw.circle(screen, WHITE, (740, 120), 40)
+    pygame.draw.circle(screen, WHITE, (780, 120), 35)
 
 
-def draw_text(text, font, color, x, y):
-    img = font.render(text, True, color)
+# ==========================================
+# TEXT
+# ==========================================
+def draw_text(text, color, x, y, f=font):
+    img = f.render(text, True, color)
     screen.blit(img, (x, y))
 
 
-# =========================
-# Beautiful Snake
-# =========================
-def draw_snake(snake_body):
+# ==========================================
+# EGG TYPES
+# ==========================================
+EGG_TYPES = [
+    {"color": YELLOW, "score": 1},
+    {"color": BLUE, "score": 2},
+    {"color": PURPLE, "score": 3},
+]
 
-    for i, block in enumerate(snake_body):
+def random_egg():
+    egg = random.choice(EGG_TYPES)
 
-        x, y = block
+    x = random.randrange(0, WIDTH - BLOCK, BLOCK)
+    y = random.randrange(0, HEIGHT - BLOCK - 150, BLOCK)
 
-        # Snake body
+    return {
+        "x": x,
+        "y": y,
+        "color": egg["color"],
+        "score": egg["score"]
+    }
+
+
+# ==========================================
+# DRAW EGG
+# ==========================================
+def draw_egg(egg):
+
+    x = egg["x"]
+    y = egg["y"]
+
+    pygame.draw.ellipse(
+        screen,
+        WHITE,
+        (x, y, BLOCK, BLOCK + 10)
+    )
+
+    pygame.draw.ellipse(
+        screen,
+        BLACK,
+        (x, y, BLOCK, BLOCK + 10),
+        2
+    )
+
+    pygame.draw.circle(
+        screen,
+        egg["color"],
+        (x + BLOCK // 2, y + BLOCK // 2 + 3),
+        7
+    )
+
+
+# ==========================================
+# POWER-UP
+# ==========================================
+def random_power():
+
+    x = random.randrange(0, WIDTH - BLOCK, BLOCK)
+    y = random.randrange(0, HEIGHT - BLOCK - 150, BLOCK)
+
+    return {"x": x, "y": y}
+
+
+def draw_power(power):
+
+    pygame.draw.circle(
+        screen,
+        (255, 255, 0),
+        (power["x"] + BLOCK // 2, power["y"] + BLOCK // 2),
+        12
+    )
+
+    pygame.draw.circle(
+        screen,
+        RED,
+        (power["x"] + BLOCK // 2, power["y"] + BLOCK // 2),
+        5
+    )
+
+
+# ==========================================
+# BABY DRAGON SNAKE
+# ==========================================
+def draw_dragon(snake, direction, tongue_frame, color_main):
+
+    for i, part in enumerate(snake):
+
+        x, y = part
+
+        # Dragon body
         pygame.draw.circle(
             screen,
-            SNAKE_GREEN,
-            (x + BLOCK_SIZE // 2, y + BLOCK_SIZE // 2),
-            BLOCK_SIZE // 2
+            color_main,
+            (x + BLOCK // 2, y + BLOCK // 2),
+            BLOCK // 2
         )
 
-        # Body border
         pygame.draw.circle(
             screen,
-            SNAKE_DARK,
-            (x + BLOCK_SIZE // 2, y + BLOCK_SIZE // 2),
-            BLOCK_SIZE // 2,
+            DARK_GREEN,
+            (x + BLOCK // 2, y + BLOCK // 2),
+            BLOCK // 2,
             3
         )
 
-        # Cute highlight
-        pygame.draw.circle(
+        # Dragon spikes
+        pygame.draw.polygon(
             screen,
-            SNAKE_LIGHT,
-            (x + 8, y + 8),
-            5
+            RED,
+            [
+                (x + 5, y + 8),
+                (x + 12, y - 5),
+                (x + 20, y + 8)
+            ]
         )
 
-    # =========================
-    # Snake Face
-    # =========================
-    head_x, head_y = snake_body[-1]
+    # HEAD
+    hx, hy = snake[-1]
 
     # Eyes
-    pygame.draw.circle(screen, WHITE, (head_x + 8, head_y + 8), 5)
-    pygame.draw.circle(screen, WHITE, (head_x + 18, head_y + 8), 5)
+    pygame.draw.circle(screen, WHITE, (hx + 8, hy + 8), 5)
+    pygame.draw.circle(screen, WHITE, (hx + 18, hy + 8), 5)
 
-    pygame.draw.circle(screen, BLACK, (head_x + 8, head_y + 8), 2)
-    pygame.draw.circle(screen, BLACK, (head_x + 18, head_y + 8), 2)
+    pygame.draw.circle(screen, BLACK, (hx + 8, hy + 8), 2)
+    pygame.draw.circle(screen, BLACK, (hx + 18, hy + 8), 2)
 
-    # Smile
-    pygame.draw.arc(
-        screen,
-        BLACK,
-        (head_x + 5, head_y + 10, 15, 10),
-        math.radians(20),
-        math.radians(160),
-        2
-    )
+    # Nostrils
+    pygame.draw.circle(screen, BLACK, (hx + 10, hy + 18), 2)
+    pygame.draw.circle(screen, BLACK, (hx + 16, hy + 18), 2)
 
+    # ==========================================
+    # ANIMATED TONGUE 👅
+    # ==========================================
+    if tongue_frame:
 
-# =========================
-# Egg Food
-# =========================
-def draw_egg(x, y):
+        if direction == "RIGHT":
+            pygame.draw.line(
+                screen,
+                RED,
+                (hx + 25, hy + 15),
+                (hx + 38, hy + 15),
+                3
+            )
 
-    # Egg white
-    pygame.draw.ellipse(
-        screen,
-        EGG_WHITE,
-        (x, y, BLOCK_SIZE, BLOCK_SIZE + 8)
-    )
+        elif direction == "LEFT":
+            pygame.draw.line(
+                screen,
+                RED,
+                (hx, hy + 15),
+                (hx - 13, hy + 15),
+                3
+            )
 
-    # Egg outline
-    pygame.draw.ellipse(
-        screen,
-        BLACK,
-        (x, y, BLOCK_SIZE, BLOCK_SIZE + 8),
-        2
-    )
+        elif direction == "UP":
+            pygame.draw.line(
+                screen,
+                RED,
+                (hx + 13, hy),
+                (hx + 13, hy - 13),
+                3
+            )
 
-    # Yolk
-    pygame.draw.circle(
-        screen,
-        EGG_YOLK,
-        (x + BLOCK_SIZE // 2, y + BLOCK_SIZE // 2 + 3),
-        6
-    )
-
-
-# =========================
-# Random Egg Position
-# =========================
-def random_food():
-    x = random.randrange(0, WIDTH - BLOCK_SIZE, BLOCK_SIZE)
-    y = random.randrange(0, HEIGHT - BLOCK_SIZE - 100, BLOCK_SIZE)
-    return x, y
+        elif direction == "DOWN":
+            pygame.draw.line(
+                screen,
+                RED,
+                (hx + 13, hy + 25),
+                (hx + 13, hy + 38),
+                3
+            )
 
 
-# =========================
-# Game Over Screen
-# =========================
+# ==========================================
+# GAME OVER
+# ==========================================
 def game_over(score):
 
-    screen.fill((30, 30, 30))
+    if gameover_sound:
+        gameover_sound.play()
+
+    screen.fill((20, 20, 20))
 
     draw_text(
-        "GAME OVER",
-        big_font,
+        "DINOSAUR DRAGON LOST!",
         RED,
-        WIDTH // 2 - 190,
-        HEIGHT // 3
+        WIDTH // 2 - 260,
+        HEIGHT // 3,
+        big_font
     )
 
     draw_text(
-        f"Score: {score}",
-        font,
+        f"Final Score: {score}",
         WHITE,
-        WIDTH // 2 - 70,
+        WIDTH // 2 - 120,
         HEIGHT // 2
     )
 
     draw_text(
         "Press R to Restart",
-        font,
-        (255, 255, 0),
-        WIDTH // 2 - 130,
+        YELLOW,
+        WIDTH // 2 - 140,
         HEIGHT // 2 + 60
     )
 
     draw_text(
         "Press Q to Quit",
-        font,
-        (255, 255, 0),
-        WIDTH // 2 - 100,
+        YELLOW,
+        WIDTH // 2 - 110,
         HEIGHT // 2 + 110
     )
 
@@ -221,31 +355,60 @@ def game_over(score):
                     sys.exit()
 
 
-# =========================
-# Main Game
-# =========================
+# ==========================================
+# MAIN GAME
+# ==========================================
 def game_loop():
 
-    snake_x = WIDTH // 2
-    snake_y = HEIGHT // 2
+    # PLAYER 1
+    x1 = 300
+    y1 = 300
 
-    x_change = 0
-    y_change = 0
+    dx1 = 0
+    dy1 = 0
 
-    snake_body = []
-    snake_length = 1
+    snake1 = []
+    len1 = 1
 
-    egg_x, egg_y = random_food()
+    direction1 = "RIGHT"
 
-    score = 0
+    # PLAYER 2
+    x2 = 700
+    y2 = 300
+
+    dx2 = 0
+    dy2 = 0
+
+    snake2 = []
+    len2 = 1
+
+    direction2 = "LEFT"
+
+    # FOOD
+    egg = random_egg()
+
+    # POWER-UP
+    power = random_power()
+    speed_boost = False
+    boost_timer = 0
+
+    # SCORE
+    score1 = 0
+    score2 = 0
+
+    tongue_counter = 0
 
     running = True
 
     while running:
 
-        # =========================
-        # Events
-        # =========================
+        tongue_counter += 1
+
+        tongue_frame = tongue_counter % 10 < 5
+
+        # ==========================================
+        # EVENTS
+        # ==========================================
         for event in pygame.event.get():
 
             if event.type == pygame.QUIT:
@@ -253,98 +416,188 @@ def game_loop():
 
             if event.type == pygame.KEYDOWN:
 
+                # PLAYER 1
                 if event.key == pygame.K_LEFT:
-                    x_change = -BLOCK_SIZE
-                    y_change = 0
+                    dx1 = -BLOCK
+                    dy1 = 0
+                    direction1 = "LEFT"
 
                 elif event.key == pygame.K_RIGHT:
-                    x_change = BLOCK_SIZE
-                    y_change = 0
+                    dx1 = BLOCK
+                    dy1 = 0
+                    direction1 = "RIGHT"
 
                 elif event.key == pygame.K_UP:
-                    y_change = -BLOCK_SIZE
-                    x_change = 0
+                    dy1 = -BLOCK
+                    dx1 = 0
+                    direction1 = "UP"
 
                 elif event.key == pygame.K_DOWN:
-                    y_change = BLOCK_SIZE
-                    x_change = 0
+                    dy1 = BLOCK
+                    dx1 = 0
+                    direction1 = "DOWN"
 
-        # =========================
-        # Move Snake
-        # =========================
-        snake_x += x_change
-        snake_y += y_change
+                # PLAYER 2 (WASD)
+                elif event.key == pygame.K_a:
+                    dx2 = -BLOCK
+                    dy2 = 0
+                    direction2 = "LEFT"
 
-        # =========================
-        # Wall Collision
-        # =========================
+                elif event.key == pygame.K_d:
+                    dx2 = BLOCK
+                    dy2 = 0
+                    direction2 = "RIGHT"
+
+                elif event.key == pygame.K_w:
+                    dy2 = -BLOCK
+                    dx2 = 0
+                    direction2 = "UP"
+
+                elif event.key == pygame.K_s:
+                    dy2 = BLOCK
+                    dx2 = 0
+                    direction2 = "DOWN"
+
+        # ==========================================
+        # MOVE
+        # ==========================================
+        x1 += dx1
+        y1 += dy1
+
+        x2 += dx2
+        y2 += dy2
+
+        # ==========================================
+        # COLLISION
+        # ==========================================
         if (
-                snake_x < 0 or
-                snake_x >= WIDTH or
-                snake_y < 0 or
-                snake_y >= HEIGHT - 100
+                x1 < 0 or
+                x1 >= WIDTH or
+                y1 < 0 or
+                y1 >= HEIGHT - 150
         ):
-            game_over(score)
+            game_over(score1)
 
-        # =========================
-        # Background
-        # =========================
+        if (
+                x2 < 0 or
+                x2 >= WIDTH or
+                y2 < 0 or
+                y2 >= HEIGHT - 150
+        ):
+            game_over(score2)
+
+        # ==========================================
+        # DRAW
+        # ==========================================
         draw_background()
 
-        # =========================
-        # Draw Egg
-        # =========================
-        draw_egg(egg_x, egg_y)
+        draw_egg(egg)
+        draw_power(power)
 
-        # =========================
-        # Snake Head
-        # =========================
-        head = [snake_x, snake_y]
-        snake_body.append(head)
+        # ==========================================
+        # PLAYER 1 BODY
+        # ==========================================
+        head1 = [x1, y1]
+        snake1.append(head1)
 
-        if len(snake_body) > snake_length:
-            del snake_body[0]
+        if len(snake1) > len1:
+            del snake1[0]
 
-        # =========================
-        # Self Collision
-        # =========================
-        for block in snake_body[:-1]:
-            if block == head:
-                game_over(score)
+        # ==========================================
+        # PLAYER 2 BODY
+        # ==========================================
+        head2 = [x2, y2]
+        snake2.append(head2)
 
-        # =========================
-        # Draw Snake
-        # =========================
-        draw_snake(snake_body)
+        if len(snake2) > len2:
+            del snake2[0]
 
-        # =========================
-        # Eat Egg
-        # =========================
-        if snake_x == egg_x and snake_y == egg_y:
-            egg_x, egg_y = random_food()
-            snake_length += 1
-            score += 1
+        # ==========================================
+        # DRAW DRAGONS
+        # ==========================================
+        draw_dragon(
+            snake1,
+            direction1,
+            tongue_frame,
+            GREEN
+        )
 
-        # =========================
-        # Score
-        # =========================
-        draw_text(f"Eggs: {score}", font, BLACK, 20, 20)
+        draw_dragon(
+            snake2,
+            direction2,
+            tongue_frame,
+            (0, 150, 255)
+        )
 
-        # =========================
-        # Update Screen
-        # =========================
+        # ==========================================
+        # EAT EGG
+        # ==========================================
+        if x1 == egg["x"] and y1 == egg["y"]:
+
+            if eat_sound:
+                eat_sound.play()
+
+            len1 += 1
+            score1 += egg["score"]
+
+            egg = random_egg()
+
+        if x2 == egg["x"] and y2 == egg["y"]:
+
+            if eat_sound:
+                eat_sound.play()
+
+            len2 += 1
+            score2 += egg["score"]
+
+            egg = random_egg()
+
+        # ==========================================
+        # POWER-UP
+        # ==========================================
+        if x1 == power["x"] and y1 == power["y"]:
+
+            if power_sound:
+                power_sound.play()
+
+            speed_boost = True
+            boost_timer = 120
+
+            power = random_power()
+
+        # ==========================================
+        # BOOST TIMER
+        # ==========================================
+        if speed_boost:
+            boost_timer -= 1
+
+            if boost_timer <= 0:
+                speed_boost = False
+
+        # ==========================================
+        # SCORES
+        # ==========================================
+        draw_text(f"Dragon 1: {score1}", BLACK, 20, 20)
+        draw_text(f"Dragon 2: {score2}", BLACK, 20, 60)
+
+        if speed_boost:
+            draw_text("⚡ SPEED BOOST!", RED, WIDTH // 2 - 100, 20)
+
         pygame.display.update()
 
-        # =========================
-        # FPS
-        # =========================
-        clock.tick(FPS)
+        # ==========================================
+        # SPEED
+        # ==========================================
+        if speed_boost:
+            clock.tick(FPS + 6)
+        else:
+            clock.tick(FPS)
 
     pygame.quit()
     sys.exit()
 
 
-# =========================
-# Start Game
-# =========================
+# ==========================================
+# START GAME
+# ==========================================
 game_loop()
